@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golden Photo Gallery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #fef9e7;
+            --secondary: #fcf3cf;
+            --accent: #d4ac0d;
+            --accent2: #f7dc6f;
+            --accent3: #a6acaf;
+            --accent4: #d68910;
+            --text: #5d4037;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --shadow: rgba(212, 172, 13, 0.2);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 20px;
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, var(--accent), var(--accent4), var(--accent2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px var(--shadow);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 30px;
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 172, 13, 0.2);
+            box-shadow: 0 4px 10px var(--shadow);
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background: linear-gradient(45deg, var(--accent), var(--accent2));
+            color: #5d4037;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px var(--shadow);
+        }
+
+        /* Masonry Layout for Photos */
+        .gallery {
+            columns: 4 280px;
+            column-gap: 20px;
+            padding: 20px 0;
+        }
+
+        .gallery-item {
+            break-inside: avoid;
+            margin-bottom: 20px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px var(--shadow);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 172, 13, 0.1);
+            opacity: 0;
+            position: relative;
+        }
+
+        .gallery-item.animate-in {
+            animation-duration: 0.8s;
+            animation-fill-mode: both;
+            animation-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Different animation types */
+        .gallery-item.zoom-in {
+            animation-name: zoomIn;
+        }
+
+        .gallery-item.slide-up {
+            animation-name: slideUp;
+        }
+
+        .gallery-item.slide-left {
+            animation-name: slideLeft;
+        }
+
+        .gallery-item.slide-right {
+            animation-name: slideRight;
+        }
+
+        .gallery-item.flip-in {
+            animation-name: flipIn;
+            transform-origin: center;
+        }
+
+        .gallery-item.bounce-in {
+            animation-name: bounceIn;
+        }
+
+        .gallery-item.rotate-in {
+            animation-name: rotateIn;
+        }
+
+        .gallery-item.swing-in {
+            animation-name: swingIn;
+            transform-origin: top center;
+        }
+
+        .gallery-item.fade-in {
+            animation-name: fadeIn;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 15px 35px var(--shadow);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.05);
+        }
+
+        /* Category badge */
+        .category-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 2;
+            color: #5d4037;
+        }
+
+        .gallery-item:hover .category-badge {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .category-badge.nature {
+            background: rgba(212, 172, 13, 0.8);
+        }
+
+        .category-badge.urban {
+            background: rgba(214, 137, 16, 0.8);
+        }
+
+        .category-badge.creative {
+            background: rgba(247, 220, 111, 0.8);
+        }
+
+        .category-badge.portrait {
+            background: rgba(166, 172, 175, 0.8);
+        }
+
+        /* Animation Keyframes */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from { 
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideLeft {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideRight {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes flipIn {
+            from {
+                opacity: 0;
+                transform: perspective(400px) rotateY(90deg);
+            }
+            to {
+                opacity: 1;
+                transform: perspective(400px) rotateY(0);
+            }
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+            70% {
+                transform: scale(0.9);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes rotateIn {
+            from {
+                opacity: 0;
+                transform: rotate(-180deg) scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: rotate(0) scale(1);
+            }
+        }
+
+        @keyframes swingIn {
+            0% {
+                opacity: 0;
+                transform: rotateX(-100deg);
+                transform-origin: top;
+            }
+            100% {
+                opacity: 1;
+                transform: rotateX(0);
+                transform-origin: top;
+            }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(212, 172, 13, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(212, 172, 13, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 172, 13, 0); }
+        }
+
+        /* Loading animation for images */
+        .gallery-item img {
+            background: linear-gradient(90deg, #f7dc6f 0%, #fcf3cf 50%, #f7dc6f 100%);
+            background-size: 200% 100%;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Floating Action Button */
+        .fab-container {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            z-index: 1000;
+        }
+
+        .fab-toggle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent), var(--accent2));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #5d4037;
+            font-size: 1.5rem;
+            box-shadow: 0 5px 20px var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        .fab-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 7px 25px var(--shadow);
+        }
+
+        .fab-buttons {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        .fab-buttons.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .fab-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #5d4037;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .fab-button.call {
+            background: linear-gradient(45deg, var(--accent3), #d5dbdb);
+        }
+
+        .fab-button.insta {
+            background: linear-gradient(45deg, #f7dc6f, #fcf3cf);
+        }
+
+        .fab-button.code {
+            background: linear-gradient(45deg, var(--accent4), #f39c12);
+        }
+
+        .fab-button:hover {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(254, 249, 231, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .lightbox.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lightbox-content {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px var(--shadow);
+            transform: scale(0.8);
+            transition: transform 0.4s ease;
+        }
+
+        .lightbox.active .lightbox-content {
+            transform: scale(1);
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 2.5rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .lightbox-close:hover {
+            transform: rotate(90deg);
+            color: var(--accent);
+        }
+
+        .lightbox-nav {
+            position: absolute;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .lightbox-nav button {
+            background: rgba(212, 172, 13, 0.2);
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            color: var(--text);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .lightbox-nav button:hover {
+            background: rgba(212, 172, 13, 0.3);
+            transform: scale(1.1);
+        }
+
+        /* Animation Controls */
+        .animation-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .animation-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 172, 13, 0.2);
+            font-size: 0.9rem;
+            box-shadow: 0 4px 10px var(--shadow);
+        }
+
+        .animation-btn.active, .animation-btn:hover {
+            background: linear-gradient(45deg, var(--accent4), var(--accent));
+            transform: translateY(-2px);
+            color: #5d4037;
+        }
+
+        /* Search Bar */
+        .search-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .search-bar {
+            width: 100%;
+            max-width: 500px;
+            padding: 12px 20px;
+            border-radius: 30px;
+            border: none;
+            background: var(--card-bg);
+            color: var(--text);
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 172, 13, 0.2);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px var(--shadow);
+        }
+
+        .search-bar:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--accent);
+            transform: translateY(-2px);
+        }
+
+        .search-bar::placeholder {
+            color: rgba(93, 64, 55, 0.6);
+        }
+
+        /* Grid/List View Toggle */
+        .view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .view-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background: var(--card-bg);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 172, 13, 0.2);
+            font-size: 0.9rem;
+            box-shadow: 0 4px 10px var(--shadow);
+        }
+
+        .view-btn.active, .view-btn:hover {
+            background: linear-gradient(45deg, var(--accent), var(--accent2));
+            transform: translateY(-2px);
+            color: #5d4037;
+        }
+
+        /* List View */
+        .gallery.list-view {
+            columns: 1;
+        }
+
+        .gallery.list-view .gallery-item {
+            display: flex;
+            margin-bottom: 20px;
+            height: 150px;
+        }
+
+        .gallery.list-view .gallery-item img {
+            width: auto;
+            height: 100%;
+            max-width: 200px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .gallery {
+                columns: 3 250px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .gallery {
+                columns: 2 200px;
+                column-gap: 15px;
+            }
+            
+            .gallery-item {
+                margin-bottom: 15px;
+            }
+            
+            .fab-container {
+                right: 20px;
+                bottom: 20px;
+            }
+            
+            .fab-toggle {
+                width: 50px;
+                height: 50px;
+                font-size: 1.3rem;
+            }
+            
+            .fab-button {
+                width: 45px;
+                height: 45px;
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .gallery {
+                columns: 1 300px;
+            }
+            
+            .filter-buttons, .animation-controls {
+                gap: 10px;
+            }
+            
+            .filter-btn, .animation-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+            
+            .category-badge {
+                top: 10px;
+                right: 10px;
+                padding: 4px 10px;
+                font-size: 0.7rem;
+            }
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 40px;
+            border-top: 1px solid rgba(212, 172, 13, 0.2);
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Golden Photo Gallery - TCW Bhopal</h1>
+            <p class="subtitle">A beautiful gallery with photos in a warm golden theme by TCW.</p>
+            <p>click on image to full screen</p>
+            
+            <div class="search-container">
+                <input type="text" class="search-bar" id="searchBar" placeholder="Search photos...">
+            </div>
+            
+            <div class="view-toggle">
+                <button class="view-btn active" id="gridViewBtn"><i class="fas fa-th"></i> Grid View</button>
+                <button class="view-btn" id="listViewBtn"><i class="fas fa-list"></i> List View</button>
+            </div>
+            
+            <div class="animation-controls">
+                <button class="animation-btn active" data-animation="random">Random Animations</button>
+                <button class="animation-btn" data-animation="zoom-in">Zoom In</button>
+                <button class="animation-btn" data-animation="slide-up">Slide Up</button>
+                <button class="animation-btn" data-animation="flip-in">Flip In</button>
+                <button class="animation-btn" data-animation="bounce-in">Bounce In</button>
+            </div>
+            
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All Photos</button>
+                <button class="filter-btn" data-filter="nature">Nature</button>
+                <button class="filter-btn" data-filter="urban">Urban</button>
+                <button class="filter-btn" data-filter="creative">Creative</button>
+                <button class="filter-btn" data-filter="portrait">Portrait</button>
+            </div>
+        </header>
+        
+        <div class="gallery" id="gallery">
+            <!-- Gallery items will be generated by JavaScript -->
+        </div>
+        
+        <footer>
+            <p>© 2023 Golden Gallery | All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <!-- Floating Action Buttons -->
+    <div class="fab-container">
+        <div class="fab-toggle" id="fabToggle">
+            <i class="fas fa-plus"></i>
+        </div>
+        <div class="fab-buttons" id="fabButtons">
+            <a href="tel:+918319462741
+" class="fab-button call">
+                <i class="fas fa-phone"></i>
+            </a>
+            <a href="https://www.instagram.com/thecaptureweddingofficial?igsh=MTlkcjhya29ybzk1dQ==" target="_blank" class="fab-button insta">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://vyapariworks.pages.dev" target="_blank" class="fab-button code">
+                <i class="fas fa-code"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <span class="lightbox-close" id="lightboxClose">&times;</span>
+        <div class="lightbox-nav">
+            <button id="lightboxPrev"><i class="fas fa-chevron-left"></i></button>
+            <button id="lightboxNext"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <img class="lightbox-content" id="lightboxImg" src="" alt="">
+    </div>
+
+    <script>
+        // Animation types
+        const animationTypes = [
+            'zoom-in', 'slide-up', 'slide-left', 'slide-right', 
+            'flip-in', 'bounce-in', 'rotate-in', 'swing-in', 'fade-in'
+        ];
+        
+        let currentAnimation = 'random';
+        let currentView = 'grid';
+        
+        // Generate 77 gallery items with local images
+        const gallery = document.getElementById('gallery');
+        const imageCount = 77;
+        
+        // Categories for filtering
+        const categories = ['nature', 'urban', 'creative', 'portrait'];
+        
+        for (let i = 1; i <= imageCount; i++) {
+            const randomCategory = categories[Math.floor(Math.random() * categories.length)];
+            const randomHeight = 300 + Math.floor(Math.random() * 200); // Varying heights for masonry effect
+            
+            const galleryItem = document.createElement('div');
+            galleryItem.className = `gallery-item ${randomCategory}`;
+            galleryItem.setAttribute('data-category', randomCategory);
+            galleryItem.innerHTML = `
+                <img src="images/${i}.jpg" alt="Photo ${i}" loading="lazy">
+                <div class="category-badge ${randomCategory}">${randomCategory}</div>
+            `;
+            gallery.appendChild(galleryItem);
+        }
+
+        // Animation controls
+        const animationButtons = document.querySelectorAll('.animation-btn');
+        
+        animationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove active class from all buttons
+                animationButtons.forEach(btn => btn.classList.remove('active'));
+                // Add active class to clicked button
+                button.classList.add('active');
+                
+                currentAnimation = button.getAttribute('data-animation');
+                animatePhotos();
+            });
+        });
+
+        // Filter functionality
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove active class from all buttons
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                // Add active class to clicked button
+                button.classList.add('active');
+                
+                const filter = button.getAttribute('data-filter');
+                
+                // Show/hide gallery items based on filter
+                document.querySelectorAll('.gallery-item').forEach(item => {
+                    if (filter === 'all' || item.getAttribute('data-category') === filter) {
+                        item.style.display = 'block';
+                        // Trigger reflow to restart animation
+                        void item.offsetWidth;
+                        animateSinglePhoto(item);
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Search functionality
+        const searchBar = document.getElementById('searchBar');
+        
+        searchBar.addEventListener('input', () => {
+            const searchTerm = searchBar.value.toLowerCase();
+            
+            document.querySelectorAll('.gallery-item').forEach(item => {
+                const category = item.getAttribute('data-category');
+                const matchesSearch = category.includes(searchTerm) || 
+                                     `photo ${item.querySelector('img').alt.split(' ')[1]}`.includes(searchTerm);
+                
+                if (matchesSearch) {
+                    item.style.display = 'block';
+                    // Trigger reflow to restart animation
+                    void item.offsetWidth;
+                    animateSinglePhoto(item);
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        // View toggle functionality
+        const gridViewBtn = document.getElementById('gridViewBtn');
+        const listViewBtn = document.getElementById('listViewBtn');
+        
+        gridViewBtn.addEventListener('click', () => {
+            gridViewBtn.classList.add('active');
+            listViewBtn.classList.remove('active');
+            gallery.classList.remove('list-view');
+            currentView = 'grid';
+        });
+        
+        listViewBtn.addEventListener('click', () => {
+            listViewBtn.classList.add('active');
+            gridViewBtn.classList.remove('active');
+            gallery.classList.add('list-view');
+            currentView = 'list';
+        });
+
+        // Animate photos on page load
+        function animatePhotos() {
+            const items = document.querySelectorAll('.gallery-item');
+            items.forEach((item, index) => {
+                if (item.style.display !== 'none') {
+                    // Reset animation classes
+                    item.classList.remove('animate-in', ...animationTypes);
+                    
+                    // Add delay for staggered effect
+                    setTimeout(() => {
+                        // Choose animation type
+                        let animationType;
+                        if (currentAnimation === 'random') {
+                            animationType = animationTypes[Math.floor(Math.random() * animationTypes.length)];
+                        } else {
+                            animationType = currentAnimation;
+                        }
+                        
+                        // Apply animation
+                        item.classList.add('animate-in', animationType);
+                    }, index * 50); // Stagger the animations
+                }
+            });
+        }
+
+        // Animate a single photo
+        function animateSinglePhoto(item) {
+            // Reset animation classes
+            item.classList.remove('animate-in', ...animationTypes);
+            
+            // Choose animation type
+            let animationType;
+            if (currentAnimation === 'random') {
+                animationType = animationTypes[Math.floor(Math.random() * animationTypes.length)];
+            } else {
+                animationType = currentAnimation;
+            }
+            
+            // Apply animation
+            setTimeout(() => {
+                item.classList.add('animate-in', animationType);
+            }, 50);
+        }
+
+        // Initial animation on page load
+        window.addEventListener('load', () => {
+            setTimeout(animatePhotos, 500);
+        });
+
+        // Floating Action Button functionality
+        const fabToggle = document.getElementById('fabToggle');
+        const fabButtons = document.getElementById('fabButtons');
+        
+        fabToggle.addEventListener('click', () => {
+            fabButtons.classList.toggle('show');
+            fabToggle.querySelector('i').classList.toggle('fa-plus');
+            fabToggle.querySelector('i').classList.toggle('fa-times');
+        });
+
+        // Lightbox functionality
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxClose = document.getElementById('lightboxClose');
+        const lightboxPrev = document.getElementById('lightboxPrev');
+        const lightboxNext = document.getElementById('lightboxNext');
+        
+        let currentImageIndex = 0;
+        const images = Array.from(document.querySelectorAll('.gallery-item img'));
+        
+        // Open lightbox when clicking on a gallery image
+        images.forEach((img, index) => {
+            img.addEventListener('click', () => {
+                currentImageIndex = index;
+                updateLightboxImage();
+                lightbox.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+        
+        // Close lightbox
+        lightboxClose.addEventListener('click', () => {
+            lightbox.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        });
+        
+        // Navigate lightbox
+        lightboxPrev.addEventListener('click', () => {
+            currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+            updateLightboxImage();
+        });
+        
+        lightboxNext.addEventListener('click', () => {
+            currentImageIndex = (currentImageIndex + 1) % images.length;
+            updateLightboxImage();
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (!lightbox.classList.contains('active')) return;
+            
+            if (e.key === 'Escape') {
+                lightbox.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            } else if (e.key === 'ArrowLeft') {
+                currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+                updateLightboxImage();
+            } else if (e.key === 'ArrowRight') {
+                currentImageIndex = (currentImageIndex + 1) % images.length;
+                updateLightboxImage();
+            }
+        });
+        
+        function updateLightboxImage() {
+            lightboxImg.src = images[currentImageIndex].src;
+            lightboxImg.alt = images[currentImageIndex].alt;
+        }
+
+        // Close lightbox when clicking outside the image
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) {
+                lightbox.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // Re-animate on scroll (for images that come into view)
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    animateSinglePhoto(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        // Observe all gallery items
+        document.querySelectorAll('.gallery-item').forEach(item => {
+            observer.observe(item);
+        });
+    </script>
+</body>
+</html>
